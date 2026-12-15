@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROF de inversiones · Bancos del Perú</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --panel: #ffffff; --fg: #17202b; --muted: #5d6877; --line: #e2e6eb; --grid: #eceff3;
+    --pos: #1a7f4b; --neg: #c0392b; --accent: #1f5fbf; --chip: #eef2f7;
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #11151a; --panel: #1a2027; --fg: #e7ebf0; --muted: #9aa5b2; --line: #2b333d; --grid: #242b34;
+            --pos: #4cc38a; --neg: #f07167; --accent: #6ea8fe; --chip: #232b35; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 15px; line-height: 1.45; }
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 24px 16px 48px; display: flex; flex-direction: column; gap: 16px; }
+  h1 { font-size: 1.6rem; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+  h2 { font-size: 1.05rem; margin: 0 0 2px; font-weight: 600; }
+  .sub { color: var(--muted); font-size: 0.85rem; margin: 0; }
+  .lede { margin: 6px 0 0; color: var(--muted); }
+  .lede b { color: var(--fg); font-variant-numeric: tabular-nums; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+  .controls { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: flex-start; }
+  .ctl.full { flex-basis: 100%; }
+  .ctl label.t { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { white-space: nowrap; font: inherit; font-size: 0.88rem; border: 0; background: transparent; color: var(--fg); padding: 6px 10px; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  select { font: inherit; font-size: 0.9rem; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { font: inherit; font-size: 0.85rem; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--chip); color: var(--fg); padding: 4px 10px; border-radius: 999px; cursor: pointer; }
+  .chip[aria-pressed="false"] { opacity: 0.45; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .kpi .lab { font-size: 0.82rem; color: var(--muted); }
+  .kpi .val { font-size: 1.7rem; font-weight: 600; font-variant-numeric: tabular-nums; margin: 2px 0; }
+  .kpi .det { font-size: 0.82rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pos { color: var(--pos); } .neg { color: var(--neg); }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 16px; }
+  .chart { position: relative; width: 100%; }
+  .chart svg { display: block; width: 100%; overflow: visible; }
+  .chart text { fill: var(--muted); font-size: 12px; font-family: var(--font); }
+  .chart .lbl { fill: var(--fg); font-variant-numeric: tabular-nums; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 0.82rem; color: var(--muted); margin: 6px 0 4px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 14px; height: 10px; border-radius: 2px; display: inline-block; }
+  .sw.ghost { background: transparent !important; border: 1.5px dashed var(--muted); }
+  .tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 4px 16px rgba(0,0,0,.15);
+         border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; white-space: nowrap; z-index: 5; font-variant-numeric: tabular-nums; }
+  .tip .h { font-weight: 600; margin-bottom: 2px; }
+  .tip .k { color: var(--muted); }
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+  th, td { padding: 7px 10px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; position: sticky; left: 0; background: var(--panel); }
+  th { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+  td.sel, th.sel { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+  td.comp { color: var(--muted); font-style: italic; }
+  tfoot td { font-weight: 600; }
+  .empty { color: var(--muted); padding: 24px 0; text-align: center; }
+  .foot { font-size: 0.8rem; color: var(--muted); }
+  .foot a { color: var(--accent); }
+  .tabhead { display: flex; flex-wrap: wrap; gap: 10px 16px; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+  .btn { font-size: 0.88rem; text-decoration: none; background: var(--accent); color: #fff; padding: 7px 14px; border-radius: 8px; white-space: nowrap; }
+  .btn:hover { filter: brightness(1.08); }
+  .err { border-color: var(--neg); color: var(--neg); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Resultado por operaciones financieras: inversiones</h1>
+    <p class="lede" id="lede">Cargando datos…</p>
+  </header>
+
+  <div class="card err" id="errores" hidden></div>
+
+  <section class="card controls" aria-label="Filtros">
+    <div class="ctl">
+      <label class="t">Cuenta</label>
+      <div class="seg" id="ctl-cuenta">
+        <button type="button" data-v="inv_vr" title="Inversiones a valor razonable con cambios en resultados">A valor razonable</button>
+        <button type="button" data-v="inv_dpv">Disponibles para la venta</button>
+        <button type="button" data-v="suma">Ambas</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <label class="t">Vista</label>
+      <div class="seg" id="ctl-vista">
+        <button type="button" data-v="especifico">Solo el trimestre</button>
+        <button type="button" data-v="acumulado">Acumulado del año</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <label class="t" for="ctl-periodo">Periodo</label>
+      <select id="ctl-periodo"></select>
+    </div>
+    <div class="ctl full">
+      <label class="t">Bancos</label>
+      <div class="chips" id="ctl-bancos"></div>
+    </div>
+  </section>
+
+  <section class="kpis" id="kpis"></section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Ranking por banco</h2>
+      <p class="sub" id="rank-sub"></p>
+      <div class="legend"><span><span class="sw" style="background:var(--muted)"></span><span id="lg-actual">Periodo</span></span>
+        <span><span class="sw ghost"></span><span id="lg-ant">Mismo periodo del año anterior</span></span></div>
+      <div class="chart" id="chart-rank"></div>
+    </section>
+    <section class="card">
+      <h2>Evolución por trimestre</h2>
+      <p class="sub" id="evo-sub"></p>
+      <div class="legend" id="evo-legend"></div>
+      <div class="chart" id="chart-evo"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <div class="tabhead">
+      <div><h2>Tabla de datos</h2><p class="sub" id="tabla-sub"></p></div>
+      <a class="btn" href="datos.xlsx" download>Descargar Excel</a>
+    </div>
+    <div class="tablewrap"><table id="tabla"></table></div>
+  </section>
+
+  <p class="foot" id="foot"></p>
+</div>
+
+<script src="datos.js"></script>
+<script>
+(function () {
+  "use strict";
+  const D = window.DATOS || { registros: [], errores: ["No se encontró datos.js. Ejecuta: python procesar.py"] };
+
+  // ---------- Configuración ----------
+  const NOMBRES = { BBVA: "BBVA", BCP: "BCP", IBK: "Interbank", INTERBANK: "Interbank", SBK: "Scotiabank", SCOTIA: "Scotiabank",
+    CITI: "Citibank", BIF: "BanBif", BANBIF: "BanBif", PICHINCHA: "Pichincha", GNB: "GNB", MIBANCO: "Mibanco",
+    FALABELLA: "Falabella", RIPLEY: "Ripley", SANTANDER: "Santander", ALFIN: "Alfin", BOC: "Bank of China", ICBC: "ICBC" };
+  const PALETA = ["#1f5fbf", "#e07b00", "#2a9d8f", "#c2185b", "#7b5cd6", "#6b8e23", "#8d6e63", "#00838f", "#d4a017", "#5c6bc0"];
+  const CUENTA_TXT = { inv_vr: "Inversiones a valor razonable con cambios en resultados", inv_dpv: "Inversiones disponibles para la venta",
+    suma: "Inversiones a valor razonable + disponibles para la venta" };
+  const TRIM = ["", "I", "II", "III", "IV"];
+  const MES_FIN = ["", "marzo", "junio", "septiembre", "diciembre"];
+
+  const fmtN = new Intl.NumberFormat("es-PE", { maximumFractionDigits: 0 });
+  const fmt = (v) => (v == null ? "—" : fmtN.format(v));
+  const fmtS = (v) => (v == null ? "—" : (v > 0 ? "+" : "") + fmtN.format(v));
+  const fmtPct = (v) => (v == null || !isFinite(v) ? "" : (v > 0 ? "+" : "") + (v * 100).toFixed(1) + "%");
+  const nombre = (b) => NOMBRES[b] || b;
+  const pkey = (a, t) => a * 10 + t;
+  const plabel = (k) => "Q" + (k % 10) + " " + Math.floor(k / 10);
+  const plargo = (k, vista) => {
+    const a = Math.floor(k / 10), t = k % 10;
+    return vista === "acumulado" ? "enero a " + MES_FIN[t] + " de " + a : "el " + TRIM[t] + " trimestre de " + a;
+  };
+
+  // ---------- Modelo de datos ----------
+  // valores[banco][cuenta][periodo] = { especifico, acumulado, comp:boolean }
+  const valores = {};
+  const set = (b, c, k, esp, acu, comp) => {
+    valores[b] = valores[b] || {}; valores[b][c] = valores[b][c] || {};
+    const prev = valores[b][c][k];
+    if (prev && !prev.comp) return; // el dato del archivo propio manda sobre el comparativo
+    valores[b][c][k] = { especifico: esp, acumulado: acu, comp: comp };
+  };
+  for (const r of D.registros) {
+    set(r.banco, r.cuenta, pkey(r.anio, r.trimestre), r.especifico, r.acumulado, false);
+  }
+  for (const r of D.registros) { // columnas del año anterior: sirven para llenar periodos sin archivo propio
+    set(r.banco, r.cuenta, pkey(r.anio - 1, r.trimestre), r.especifico_anio_anterior, r.acumulado_anio_anterior, true);
+  }
+  const bancos = Object.keys(valores).sort((a, b) => nombre(a).localeCompare(nombre(b), "es"));
+  const color = {}; bancos.forEach((b, i) => { color[b] = PALETA[i % PALETA.length]; });
+  const periodosPropios = [...new Set(D.registros.map((r) => pkey(r.anio, r.trimestre)))].sort((a, b) => a - b);
+  const periodosTodos = [...new Set(bancos.flatMap((b) => Object.values(valores[b]).flatMap((o) => Object.keys(o).map(Number))))].sort((a, b) => a - b);
+
+  function valor(b, cuenta, k, vista) {
+    const get = (c) => { const o = valores[b] && valores[b][c] && valores[b][c][k]; return o ? { v: o[vista], comp: o.comp } : null; };
+    if (cuenta !== "suma") { const o = get(cuenta); return o && o.v != null ? o : null; }
+    const x = get("inv_vr"), y = get("inv_dpv");
+    if (!x || !y || x.v == null || y.v == null) return null;
+    return { v: x.v + y.v, comp: x.comp || y.comp };
+  }
+
+  // ---------- Estado (se guarda en la URL para compartir la vista) ----------
+  const q = new URLSearchParams(location.hash.slice(1));
+  const st = {
+    cuenta: ["inv_vr", "inv_dpv", "suma"].includes(q.get("c")) ? q.get("c") : "inv_vr",
+    vista: q.get("v") === "acumulado" ? "acumulado" : "especifico",
+    periodo: periodosPropios.includes(Number(q.get("p"))) ? Number(q.get("p")) : periodosPropios[periodosPropios.length - 1],
+    bancos: new Set(q.get("b") ? q.get("b").split(",").filter((b) => bancos.includes(b)) : bancos),
+  };
+  if (!st.bancos.size) bancos.forEach((b) => st.bancos.add(b));
+  const guardar = () => {
+    const p = new URLSearchParams({ c: st.cuenta, v: st.vista, p: String(st.periodo) });
+    if (st.bancos.size !== bancos.length) p.set("b", [...st.bancos].join(","));
+    history.replaceState(null, "", "#" + p.toString());
+  };
+
+  // ---------- Controles ----------
+  function seg(id, key) {
+    const el = document.getElementById(id);
+    el.querySelectorAll("button").forEach((btn) => {
+      btn.addEventListener("click", () => { st[key] = btn.dataset.v; render(); });
+    });
+    return () => el.querySelectorAll("button").forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.v === st[key])));
+  }
+  const pintaCuenta = seg("ctl-cuenta", "cuenta");
+  const pintaVista = seg("ctl-vista", "vista");
+  const selP = document.getElementById("ctl-periodo");
+  [...periodosPropios].reverse().forEach((k) => selP.append(new Option(plabel(k), String(k))));
+  selP.addEventListener("change", () => { st.periodo = Number(selP.value); render(); });
+  const chips = document.getElementById("ctl-bancos");
+  bancos.forEach((b) => {
+    const c = document.createElement("button");
+    c.type = "button"; c.className = "chip"; c.dataset.b = b;
+    const d = document.createElement("span"); d.className = "dot"; d.style.background = color[b];
+    c.append(d, document.createTextNode(nombre(b)));
+    c.addEventListener("click", () => {
+      if (st.bancos.has(b)) { if (st.bancos.size > 1) st.bancos.delete(b); } else st.bancos.add(b);
+      render();
+    });
+    chips.append(c);
+  });
+
+  // ---------- Utilidades de gráficos ----------
+  const NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, parent) {
+    const e = document.createElementNS(NS, tag);
+    for (const k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.append(e);
+    return e;
+  }
+  function niceTicks(min, max, n) {
+    if (min === max) { min -= 1; max += 1; }
+    const span = max - min, step0 = span / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => span / s <= n) || 10 * mag;
+    const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step, t = [];
+    for (let v = lo; v <= hi + step / 2; v += step) t.push(Math.round(v));
+    return t;
+  }
+  function textWidth(svg, s) {
+    const t = el("text", { x: -9999, y: -9999 }, svg); t.textContent = s;
+    const w = t.getComputedTextLength(); t.remove(); return w;
+  }
+  function tooltip(box) {
+    const t = document.createElement("div"); t.className = "tip"; t.hidden = true; box.append(t);
+    return {
+      show(ev, lines) {
+        t.replaceChildren();
+        lines.forEach((ln, i) => {
+          const d = document.createElement("div");
+          if (i === 0) { d.className = "h"; d.textContent = ln; }
+          else { const k = document.createElement("span"); k.className = "k"; k.textContent = ln[0] + ": "; const v = document.createElement("span"); v.textContent = ln[1]; d.append(k, v); }
+          t.append(d);
+        });
+        t.hidden = false;
+        const r = box.getBoundingClientRect();
+        const x = ev.clientX - r.left, y = ev.clientY - r.top;
+        t.style.left = Math.max(0, Math.min(x + 14, box.clientWidth - t.offsetWidth)) + "px";
+        t.style.top = Math.max(0, y - t.offsetHeight - 10) + "px";
+      },
+      hide() { t.hidden = true; },
+    };
+  }
+
+  // ---------- Gráfico 1: ranking (barras horizontales) ----------
+  function drawRank(filas) {
+    const box = document.getElementById("chart-rank");
+    box.replaceChildren();
+    if (!filas.length) { box.innerHTML = '<p class="empty">Sin datos para este periodo.</p>'; return; }
+    const W = Math.max(300, box.clientWidth), rowH = 34, top = 6, bottom = 26;
+    const H = top + bottom + filas.length * rowH;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": "Ranking de bancos para el periodo seleccionado y el mismo periodo del año anterior" }, box);
+    const nums = filas.flatMap((f) => [f.v, f.ant]).filter((v) => v != null).concat(0);
+    const ticks = niceTicks(Math.min(...nums), Math.max(...nums), 4);
+    const left = Math.max(...filas.map((f) => textWidth(svg, nombre(f.b)))) + 12;
+    const valW = Math.max(...filas.map((f) => textWidth(svg, fmt(f.v)))) + 10;
+    const x0 = left, x1 = W - valW;
+    const sx = (v) => x0 + ((v - ticks[0]) / (ticks[ticks.length - 1] - ticks[0])) * (x1 - x0);
+    ticks.forEach((t) => {
+      el("line", { x1: sx(t), x2: sx(t), y1: top, y2: H - bottom, stroke: t === 0 ? "var(--muted)" : "var(--grid)" }, svg);
+      const tx = el("text", { x: sx(t), y: H - 8, "text-anchor": "middle" }, svg); tx.textContent = fmt(t);
+    });
+    const tip = tooltip(box);
+    filas.forEach((f, i) => {
+      const y = top + i * rowH;
+      const g = el("g", {}, svg);
+      const nm = el("text", { x: left - 8, y: y + rowH / 2 + 4, "text-anchor": "end", class: "lbl" }, g); nm.textContent = nombre(f.b);
+      if (f.ant != null) {
+        const a = Math.min(sx(0), sx(f.ant)), w = Math.abs(sx(f.ant) - sx(0));
+        el("rect", { x: a, y: y + 5, width: Math.max(1, w), height: rowH - 10, fill: "none", stroke: "var(--muted)", "stroke-dasharray": "3 2", rx: 2 }, g);
+      }
+      if (f.v != null) {
+        const a = Math.min(sx(0), sx(f.v)), w = Math.abs(sx(f.v) - sx(0));
+        el("rect", { x: a, y: y + 9, width: Math.max(1, w), height: rowH - 18, fill: color[f.b], rx: 2 }, g);
+        const vt = el("text", { x: x1 + 6, y: y + rowH / 2 + 4, class: "lbl" }, g); vt.textContent = fmt(f.v);
+      }
+      const hit = el("rect", { x: 0, y: y, width: W, height: rowH, fill: "transparent" }, g);
+      hit.addEventListener("pointermove", (ev) => tip.show(ev, [nombre(f.b),
+        [plabel(st.periodo) + (f.comp ? " (comparativo)" : ""), fmt(f.v)], [plabel(st.periodo - 10), fmt(f.ant)],
+        ["Variación", fmtS(f.v != null && f.ant != null ? f.v - f.ant : null) + " " + fmtPct(f.ant ? (f.v - f.ant) / Math.abs(f.ant) : null)]]));
+      hit.addEventListener("pointerleave", tip.hide);
+    });
+  }
+
+  // ---------- Gráfico 2: evolución (líneas) ----------
+  function drawEvo(sel) {
+    const box = document.getElementById("chart-evo");
+    box.replaceChildren();
+    const per = periodosTodos.filter((k) => sel.some((b) => valor(b, st.cuenta, k, st.vista)));
+    if (!per.length) { box.innerHTML = '<p class="empty">Sin datos.</p>'; return; }
+    const W = Math.max(300, box.clientWidth), H = 300, top = 10, bottom = 28;
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": "Evolución trimestral por banco" }, box);
+    const nums = sel.flatMap((b) => per.map((k) => (valor(b, st.cuenta, k, st.vista) || {}).v)).filter((v) => v != null).concat(0);
+    const ticks = niceTicks(Math.min(...nums), Math.max(...nums), 5);
+    const left = Math.max(...ticks.map((t) => textWidth(svg, fmt(t)))) + 10, right = 12;
+    const sy = (v) => H - bottom - ((v - ticks[0]) / (ticks[ticks.length - 1] - ticks[0])) * (H - top - bottom);
+    const step = per.length > 1 ? (W - left - right) / (per.length - 1) : 0;
+    const sx = (i) => (per.length > 1 ? left + i * step : (left + W - right) / 2);
+    ticks.forEach((t) => {
+      el("line", { x1: left, x2: W - right, y1: sy(t), y2: sy(t), stroke: t === 0 ? "var(--muted)" : "var(--grid)" }, svg);
+      const tx = el("text", { x: left - 6, y: sy(t) + 4, "text-anchor": "end" }, svg); tx.textContent = fmt(t);
+    });
+    const corto = step && step < 46;
+    per.forEach((k, i) => {
+      if (corto && i % 2 && i !== per.length - 1) return;
+      const tx = el("text", { x: sx(i), y: H - 8, "text-anchor": "middle" }, svg);
+      tx.textContent = corto ? "Q" + (k % 10) + "'" + String(Math.floor(k / 10)).slice(2) : plabel(k);
+    });
+    const selX = per.indexOf(st.periodo);
+    if (selX >= 0) el("line", { x1: sx(selX), x2: sx(selX), y1: top, y2: H - bottom, stroke: "var(--accent)", "stroke-dasharray": "4 3", opacity: 0.6 }, svg);
+    sel.forEach((b) => {
+      const pts = per.map((k, i) => { const o = valor(b, st.cuenta, k, st.vista); return o ? [sx(i), sy(o.v), o.comp] : null; });
+      let d = "", pen = false;
+      pts.forEach((p) => { if (!p) { pen = false; return; } d += (pen ? "L" : "M") + p[0].toFixed(1) + "," + p[1].toFixed(1); pen = true; });
+      if (d) el("path", { d: d, fill: "none", stroke: color[b], "stroke-width": 2.2, "stroke-linejoin": "round" }, svg);
+      pts.forEach((p) => { if (p) el("circle", { cx: p[0], cy: p[1], r: 3.5, fill: p[2] ? "var(--panel)" : color[b], stroke: color[b], "stroke-width": 1.8 }, svg); });
+    });
+    const tip = tooltip(box);
+    const guide = el("line", { y1: top, y2: H - bottom, stroke: "var(--muted)", opacity: 0, "pointer-events": "none" }, svg);
+    const hit = el("rect", { x: left, y: top, width: W - left - right, height: H - top - bottom, fill: "transparent" }, svg);
+    hit.addEventListener("pointermove", (ev) => {
+      const r = svg.getBoundingClientRect(); const mx = ((ev.clientX - r.left) / r.width) * W;
+      const i = per.length > 1 ? Math.max(0, Math.min(per.length - 1, Math.round((mx - left) / step))) : 0;
+      guide.setAttribute("x1", sx(i)); guide.setAttribute("x2", sx(i)); guide.setAttribute("opacity", 0.5);
+      const filas = sel.map((b) => [b, valor(b, st.cuenta, per[i], st.vista)]).filter((x) => x[1]).sort((a, b) => b[1].v - a[1].v);
+      tip.show(ev, [plargo(per[i], st.vista)].concat(filas.map(([b, o]) => [nombre(b) + (o.comp ? "*" : ""), fmt(o.v)])));
+    });
+    hit.addEventListener("pointerleave", () => { tip.hide(); guide.setAttribute("opacity", 0); });
+    const lg = document.getElementById("evo-legend");
+    lg.replaceChildren(...sel.map((b) => { const s = document.createElement("span"); const sw = document.createElement("span"); sw.className = "sw"; sw.style.background = color[b]; s.append(sw, document.createTextNode(nombre(b))); return s; }));
+  }
+
+  // ---------- Tabla ----------
+  function drawTabla(sel) {
+    const t = document.getElementById("tabla");
+    t.replaceChildren();
+    const per = periodosTodos.filter((k) => sel.some((b) => valor(b, st.cuenta, k, st.vista)));
+    const thead = t.createTHead().insertRow();
+    const th = (txt, cls) => { const c = document.createElement("th"); c.textContent = txt; if (cls) c.className = cls; thead.append(c); };
+    th("Banco"); per.forEach((k) => th(plabel(k), k === st.periodo ? "sel" : "")); th("Var. vs año ant."); th("Var. %");
+    const tb = t.createTBody();
+    const tot = per.map(() => 0), totCnt = per.map(() => 0);
+    sel.forEach((b) => {
+      const tr = tb.insertRow();
+      const c0 = tr.insertCell(); const d = document.createElement("span"); d.className = "dot"; d.style.background = color[b]; d.style.marginRight = "6px"; c0.append(d, document.createTextNode(nombre(b)));
+      per.forEach((k, i) => {
+        const o = valor(b, st.cuenta, k, st.vista); const c = tr.insertCell();
+        c.textContent = o ? fmt(o.v) : "—";
+        if (o && o.comp) { c.classList.add("comp"); c.title = "Dato tomado de la columna del año anterior del reporte " + plabel(k + 10); }
+        if (o && o.v < 0) c.classList.add("neg");
+        if (k === st.periodo) c.classList.add("sel");
+        if (o) { tot[i] += o.v; totCnt[i]++; }
+      });
+      const a = valor(b, st.cuenta, st.periodo, st.vista), p = valor(b, st.cuenta, st.periodo - 10, st.vista);
+      const dv = a && p ? a.v - p.v : null;
+      const c1 = tr.insertCell(); c1.textContent = fmtS(dv); if (dv) c1.className = dv > 0 ? "pos" : "neg";
+      const c2 = tr.insertCell(); c2.textContent = dv != null && p.v ? fmtPct(dv / Math.abs(p.v)) : "—"; if (dv) c2.className = dv > 0 ? "pos" : "neg";
+    });
+    const tf = t.createTFoot().insertRow();
+    tf.insertCell().textContent = "Total seleccionados";
+    per.forEach((k, i) => { const c = tf.insertCell(); c.textContent = totCnt[i] ? fmt(tot[i]) : "—"; if (k === st.periodo) c.classList.add("sel"); });
+    tf.insertCell(); tf.insertCell();
+  }
+
+  // ---------- KPIs ----------
+  function kpi(lab, val, det, cls) {
+    const c = document.createElement("div"); c.className = "card kpi";
+    const l = document.createElement("div"); l.className = "lab"; l.textContent = lab;
+    const v = document.createElement("div"); v.className = "val" + (cls ? " " + cls : ""); v.textContent = val;
+    const d = document.createElement("div"); d.className = "det"; d.textContent = det;
+    c.append(l, v, d); return c;
+  }
+
+  // ---------- Render ----------
+  function render() {
+    guardar();
+    pintaCuenta(); pintaVista();
+    selP.value = String(st.periodo);
+    chips.querySelectorAll(".chip").forEach((c) => c.setAttribute("aria-pressed", String(st.bancos.has(c.dataset.b))));
+    const sel = bancos.filter((b) => st.bancos.has(b));
+    const k = st.periodo, kAnt = k - 10;
+    const filas = sel.map((b) => {
+      const a = valor(b, st.cuenta, k, st.vista), p = valor(b, st.cuenta, kAnt, st.vista);
+      return { b: b, v: a ? a.v : null, comp: a ? a.comp : false, ant: p ? p.v : null };
+    }).filter((f) => f.v != null || f.ant != null).sort((x, y) => (y.v ?? -Infinity) - (x.v ?? -Infinity));
+
+    const conDato = filas.filter((f) => f.v != null);
+    const total = conDato.reduce((s, f) => s + f.v, 0);
+    const ambos = filas.filter((f) => f.v != null && f.ant != null);
+    const totAntComparable = ambos.reduce((s, f) => s + f.ant, 0), totActComparable = ambos.reduce((s, f) => s + f.v, 0);
+    const lider = conDato[0], perdidas = conDato.filter((f) => f.v < 0);
+    const varTot = ambos.length ? totActComparable - totAntComparable : null;
+
+    const per = plargo(k, st.vista);
+    const lede = document.getElementById("lede");
+    lede.replaceChildren();
+    if (!conDato.length) { lede.textContent = "No hay datos para el periodo y los bancos seleccionados."; }
+    else {
+      const b1 = document.createElement("b"); b1.textContent = fmt(total);
+      const b2 = document.createElement("b"); b2.textContent = nombre(lider.b);
+      const b3 = document.createElement("b"); b3.textContent = fmt(lider.v);
+      lede.append("En " + per + ", el ROF de " + CUENTA_TXT[st.cuenta].toLowerCase() + " sumó ", b1,
+        " miles de S/ " + (conDato.length === 1 ? "(1 banco seleccionado)" : "entre los " + conDato.length + " bancos seleccionados") + ". Lidera ", b2, " con ", b3,
+        perdidas.length ? "; " + perdidas.length + (perdidas.length === 1 ? " banco registró pérdida." : " bancos registraron pérdida.") : ".");
+    }
+
+    const kp = document.getElementById("kpis");
+    kp.replaceChildren(
+      kpi("Total bancos seleccionados · " + plabel(k), fmt(conDato.length ? total : null),
+        varTot == null ? "Sin dato del año anterior" : fmtS(varTot) + (totAntComparable ? " (" + fmtPct(varTot / Math.abs(totAntComparable)) + ")" : "") + " vs " + plabel(kAnt) + (ambos.length < conDato.length ? " (" + ambos.length + " bancos comparables)" : ""),
+        conDato.length ? (total < 0 ? "neg" : "") : ""),
+      kpi("Mayor resultado", lider ? nombre(lider.b) : "—", lider ? fmt(lider.v) + " miles de S/" : ""),
+      kpi("Menor resultado", conDato.length ? nombre(conDato[conDato.length - 1].b) : "—", conDato.length ? fmt(conDato[conDato.length - 1].v) + " miles de S/" : "", conDato.length && conDato[conDato.length - 1].v < 0 ? "neg" : ""),
+      kpi("Bancos con pérdida", String(perdidas.length), "de " + conDato.length + " con dato en " + plabel(k), perdidas.length ? "neg" : "")
+    );
+
+    const vistaTxt = st.vista === "acumulado" ? "acumulado del año" : "valor del trimestre";
+    document.getElementById("rank-sub").textContent = CUENTA_TXT[st.cuenta] + " · " + vistaTxt + " · miles de S/";
+    document.getElementById("evo-sub").textContent = CUENTA_TXT[st.cuenta] + " · " + vistaTxt + " · miles de S/ · punto hueco = dato comparativo";
+    document.getElementById("tabla-sub").textContent = CUENTA_TXT[st.cuenta] + " · " + vistaTxt + " · miles de S/. En cursiva: dato tomado de la columna del año anterior de un reporte posterior.";
+    document.getElementById("lg-actual").textContent = plabel(k);
+    document.getElementById("lg-ant").textContent = plabel(kAnt);
+
+    drawRank(filas);
+    drawEvo(sel);
+    drawTabla(sel);
+  }
+
+  // ---------- Errores y pie ----------
+  if (D.errores && D.errores.length) {
+    const e = document.getElementById("errores"); e.hidden = false;
+    e.textContent = "Algunos archivos no se pudieron leer: " + D.errores.join(" · ");
+  }
+  const foot = document.getElementById("foot");
+  const gen = D.generado ? new Date(D.generado) : null;
+  foot.append("Fuente: SMV, información financiera individual, Estado de Resultados, sección Resultado por Operaciones Financieras (ROF). Cifras en miles de soles. " +
+    (periodosPropios.length ? "Reportes cargados: " + periodosPropios.map(plabel).join(", ") + ". " : "") +
+    (gen ? "Actualizado: " + gen.toLocaleString("es-PE") + " · " : ""));
+  const ax = document.createElement("a"); ax.href = "datos.xlsx"; ax.textContent = "Descargar Excel"; ax.setAttribute("download", "");
+  const ac = document.createElement("a"); ac.href = "datos.csv"; ac.textContent = "CSV"; ac.setAttribute("download", "");
+  foot.append(ax, " · ", ac);
+
+  if (!bancos.length) { document.getElementById("lede").textContent = "Aún no hay datos. Agrega los Excel y ejecuta procesar.py."; return; }
+  render();
+  let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(render, 150); });
+})();
+</script>
+</body>
+</html>

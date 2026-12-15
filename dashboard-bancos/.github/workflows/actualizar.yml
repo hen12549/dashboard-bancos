@@ -1,0 +1,51 @@
+# Cada vez que subes cambios (por ejemplo, Excel nuevos), GitHub:
+#   1) ejecuta procesar.py para leer todos los Excel
+#   2) publica el dashboard actualizado en GitHub Pages
+name: Actualizar dashboard
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # permite ejecutarlo a mano desde la pestaña Actions
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias
+        run: pip install openpyxl
+
+      - name: Leer los Excel
+        run: python procesar.py
+
+      - name: Preparar sitio
+        run: |
+          mkdir _site
+          cp index.html datos.js datos.json datos.csv datos.xlsx _site/
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4

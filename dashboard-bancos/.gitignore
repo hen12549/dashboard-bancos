@@ -1,0 +1,6 @@
+# Archivos temporales de Excel cuando un archivo está abierto
+~$*
+__pycache__/
+_site/
+.DS_Store
+Thumbs.db

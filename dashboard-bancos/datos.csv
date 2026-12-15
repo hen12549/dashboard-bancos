@@ -1,0 +1,7 @@
+﻿banco;empresa;anio;trimestre;periodo;cuenta;cuenta_nombre;especifico;especifico_anio_anterior;acumulado;acumulado_anio_anterior;fila_excel;archivo
+BIF;BANCO INTERAMERICANO DE FINANZAS;2026;2;Q2 2026;inv_vr;Inversiones a valor razonable con cambios en resultados;-744;-357;-1554;579;142;Proyecto 10_Beto dash/BIF/BIF_2026_Q2.xlsx
+BIF;BANCO INTERAMERICANO DE FINANZAS;2026;2;Q2 2026;inv_dpv;Inversiones disponibles para la venta;7422;12086;8416;13490;144;Proyecto 10_Beto dash/BIF/BIF_2026_Q2.xlsx
+CITI;CITIBANK DEL PERU S.A.;2026;2;Q2 2026;inv_vr;Inversiones a valor razonable con cambios en resultados;21552;20768;5285;20871;142;Proyecto 10_Beto dash/CITI/CITI_2026_Q2.xlsx
+CITI;CITIBANK DEL PERU S.A.;2026;2;Q2 2026;inv_dpv;Inversiones disponibles para la venta;612;30013;614;48617;144;Proyecto 10_Beto dash/CITI/CITI_2026_Q2.xlsx
+SBK;SCOTIABANK PERU S.A.A.;2026;2;Q2 2026;inv_vr;Inversiones a valor razonable con cambios en resultados;73345;35854;31220;47068;142;Proyecto 10_Beto dash/SBK/SBK_2026_Q2.xlsx
+SBK;SCOTIABANK PERU S.A.A.;2026;2;Q2 2026;inv_dpv;Inversiones disponibles para la venta;5;55888;2;67354;144;Proyecto 10_Beto dash/SBK/SBK_2026_Q2.xlsx
